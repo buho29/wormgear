@@ -1,35 +1,39 @@
-# Add-in de Fusion 360: "Sinfín y rueda" (SÓLIDO > CREAR).
-# Diálogo de parámetros -> wormgear.build crea el sinfín y la rueda lisa; wormgear.check comprueba el engrane.
+# Add-in de Fusion 360: "Sinfín y rueda" y "Engranajes" (SÓLIDO > CREAR).
+# - Sinfín y rueda: wormgear.build crea el sinfín y la rueda lisa; wormgear.check comprueba el engrane.
+# - Engranajes (rectos, helicoidales, doble helicoidales, cónicos): wormgear.gears_ui.
+# El diálogo común (campos, resumen en vivo, ventana de progreso) está en wormgear.dialog.
 import importlib
-import json
 import os
 import sys
 import traceback
 
 import adsk.core
-import adsk.fusion
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import wormgear.i18n  # noqa: E402
 import wormgear.geometry  # noqa: E402
+import wormgear.gears  # noqa: E402
 import wormgear.build  # noqa: E402
 import wormgear.check  # noqa: E402
-for _m in (wormgear.i18n, wormgear.geometry, wormgear.build, wormgear.check):   # recargar al reiniciar el add-in
+import wormgear.gears_build  # noqa: E402
+import wormgear.gears_check  # noqa: E402
+import wormgear.dialog  # noqa: E402
+import wormgear.gears_ui  # noqa: E402
+# recargar al reiniciar el add-in (en orden: cada módulo después de los que usa)
+for _m in (wormgear.i18n, wormgear.geometry, wormgear.gears, wormgear.build, wormgear.check, wormgear.gears_build,
+           wormgear.gears_check, wormgear.dialog, wormgear.gears_ui):
     importlib.reload(_m)
-from wormgear import geometry as G, build as B, check as C  # noqa: E402
+from wormgear import geometry as G, build as B, check as C, dialog as D, gears_ui  # noqa: E402
 from wormgear.i18n import tr, set_language  # noqa: E402
 
-CMD_ID = 'cupulaWormGear'
 # SÓLIDO > CREAR (diseños de pieza e híbridos) y ENSAMBLAJE > CREAR (diseños de ensamblaje)
 PANEL_IDS = ('SolidCreatePanel', 'CreatePanel')
-SETTINGS = os.path.join(HERE, 'settings.json')
 
 _app = adsk.core.Application.get()
 _ui = _app.userInterface
-_handlers = []
-_state = {}   # comando abierto, última validación y fallos de la ventana de progreso (útil para depurar)
+_commands = []   # los D.Command registrados (su .state sirve para depurar)
 
 # (id del grupo, título, [(parámetro, etiqueta, tipo, mín, máx, paso)]); los textos pasan por tr() al usarlos
 #   tipos: len = mm, ang = grados, int = entero, float = número sin unidades, bool = casilla,
@@ -68,118 +72,7 @@ WHAT = [('both', 'Sinfín y rueda'), ('worm', 'Solo el sinfín'), ('wheel', 'Sol
 CHECK_SHARE = 0.28   # parte de la barra de progreso para la comprobación del engrane, si se hace (medida)
 
 
-def _load_settings():
-    s = dict(G.DEFAULTS, what='both', check=True)
-    try:
-        with open(SETTINGS, encoding='utf-8') as f:
-            s.update(json.load(f))
-    except (OSError, ValueError):
-        pass
-    return s
-
-
-def _save_settings(s):
-    try:
-        with open(SETTINGS, 'w', encoding='utf-8') as f:
-            json.dump(s, f, indent=2, ensure_ascii=False)
-    except OSError:
-        pass
-
-
-def _read(inputs):
-    """Parámetros del diálogo (mm y grados). Devuelve (dict, etiquetas de los campos que no se entienden)."""
-    prm, bad = {}, []
-    for _, _, fields in FIELDS:
-        for f in fields:
-            key, label, kind = f[0], f[1], f[2]
-            inp = inputs.itemById(key)
-            if kind in ('len', 'ang'):
-                if not inp.isValidExpression:
-                    bad.append(tr(label))
-                    continue
-                prm[key] = inp.value * 10.0 if kind == 'len' else inp.value * 180.0 / 3.141592653589793
-            elif kind == 'bore':
-                prm[key] = G.BORE_SHAPES[inp.selectedItem.index][0] if inp.selectedItem else 'round'
-            elif kind == 'bool':
-                prm[key] = bool(inp.value)
-            else:
-                prm[key] = inp.value
-    prm['starts'] = int(prm.get('starts', 1))
-    prm['teeth'] = int(prm.get('teeth', 30))
-    prm['sections'] = int(prm.get('sections', 23))
-    return prm, bad
-
-
-def _evaluate(inputs):
-    """(html del resumen, ¿se puede generar?). El resumen explica siempre por qué no se puede."""
-    prm, bad = _read(inputs)
-    if bad:
-        return (tr('<b><font color="#d33">✖ No entiendo el valor de: %s.</font></b><br>'
-                   'Escribe un número con punto decimal y, si quieres, la unidad (p. ej. <i>1.5 mm</i>, <i>45 deg</i>).')
-                % ', '.join(bad)), False
-    try:
-        q, errors, warns, summary = G.check_params(prm)
-    except Exception as e:   # combinación que la matemática no sabe tratar
-        return tr('<b><font color="#d33">✖ Con estos valores no sale geometría: %s</font></b>') % e, False
-    html = '<br>'.join('<b>%s:</b>%s' % tuple(line.split(':', 1)) for line in summary.split('\n'))
-    for e in errors:
-        html += '<br><b><font color="#d33">✖ %s</font></b>' % e
-    for w in warns:
-        html += '<br><font color="#c80">⚠ %s</font>' % w
-    return html, not errors
-
-
-class _CreatedHandler(adsk.core.CommandCreatedEventHandler):
-    def notify(self, args):
-        try:
-            cmd = args.command
-            _state['cmd'] = cmd
-            _state.pop('html', None)
-            cmd.okButtonText = tr('Generar')
-            # el tamaño inicial, para que Fusion lo tenga en cuenta al colocar el diálogo la primera vez: con
-            # solo el mínimo, lo coloca con su ancho por defecto y luego crece fuera de la pantalla
-            cmd.setDialogInitialSize(420, 600)
-            cmd.setDialogMinimumSize(420, 600)
-            inputs = cmd.commandInputs
-            s = _load_settings()
-            for gid, title, fields in FIELDS:
-                grp = inputs.addGroupCommandInput(gid, tr(title))
-                grp.isExpanded = True
-                gi = grp.children
-                for f in fields:
-                    key, label, kind = f[0], tr(f[1]), f[2]
-                    v = s.get(key, G.DEFAULTS[key])
-                    if kind == 'len':
-                        gi.addValueInput(key, label, 'mm', adsk.core.ValueInput.createByString('%g mm' % v))
-                    elif kind == 'ang':
-                        gi.addValueInput(key, label, 'deg', adsk.core.ValueInput.createByString('%g deg' % v))
-                    elif kind == 'int':
-                        gi.addIntegerSpinnerCommandInput(key, label, f[3], f[4], f[5], int(v))
-                    elif kind == 'bool':
-                        gi.addBoolValueInput(key, label, True, '', bool(v))
-                    elif kind == 'bore':
-                        dd = gi.addDropDownCommandInput(key, label, adsk.core.DropDownStyles.TextListDropDownStyle)
-                        for k, text in G.BORE_SHAPES:
-                            dd.listItems.add(tr(text), k == v)
-                    else:
-                        gi.addFloatSpinnerCommandInput(key, label, '', f[3], f[4], f[5], float(v))
-            opt = inputs.addGroupCommandInput('g_opt', tr('Opciones')).children
-            dd = opt.addDropDownCommandInput('what', tr('Generar'), adsk.core.DropDownStyles.TextListDropDownStyle)
-            for key, label in WHAT:
-                dd.listItems.add(tr(label), key == s.get('what', 'both'))
-            opt.addBoolValueInput('check', tr('Comprobar engrane al terminar'), True, '', bool(s.get('check', True)))
-            inputs.addTextBoxCommandInput('info', tr('Resumen'), _evaluate(inputs)[0], 12, True).isFullWidth = True
-            _update_visibility(inputs)
-
-            for ev, h in ((cmd.execute, _ExecuteHandler()), (cmd.inputChanged, _ChangedHandler()),
-                          (cmd.validateInputs, _ValidateHandler())):
-                ev.add(h)
-                _handlers.append(h)
-        except Exception:
-            _ui.messageBox(tr('Sinfín y rueda: error al abrir el diálogo') + '\n' + traceback.format_exc())
-
-
-def _update_visibility(inputs):
+def _visibility(inputs):
     """El plano en D solo se ve con ese taladro, y el Ø de los tramos lisos solo si los hay."""
     for part in ('worm', 'wheel'):
         shape = inputs.itemById(part + '_bore_shape')
@@ -191,123 +84,32 @@ def _update_visibility(inputs):
         sd.isVisible = not tl.isValidExpression or tl.value > 0
 
 
-def _refresh(inputs):
-    """Actualiza el resumen y devuelve si se puede generar. Si algo falla, lo dice en el resumen
-    (así el botón Generar nunca se queda en gris sin explicación)."""
-    try:
-        html, valid = _evaluate(inputs)
-    except Exception:
-        html, valid = (tr('<b><font color="#d33">✖ Error interno del complemento:</font></b><br>%s')
-                       % traceback.format_exc().replace('\n', '<br>')), False
-    # se compara con lo último escrito: al leer formattedText, Fusion devuelve otro HTML si lleva negritas
-    info = inputs.itemById('info')
-    if info and _state.get('html') != html:
-        _state['html'] = html
-        info.formattedText = html
-    return valid
+def _generate(design, prm, what, do_check, on_step):
+    run_check = do_check and what == 'both'
+    build_end = 1.0 - CHECK_SHARE if run_check else 1.0
+    q, worm, wheel, log = B.build(design, prm, what, B.span(on_step, 0.0, build_end))
+    msg = list(log)
+    if run_check:
+        res = C.check(q, worm, wheel, on_step=B.span(on_step, build_end, 1.0))
+        msg += ['', C.report(res, q)[1]]
+    return msg
 
 
-class _ChangedHandler(adsk.core.InputChangedEventHandler):
-    def notify(self, args):
-        if args.input.id == 'info':
-            return
-        # args.inputs es solo el grupo del campo cambiado: hacen falta todos los del comando
-        inputs = args.firingEvent.sender.commandInputs
-        _update_visibility(inputs)
-        _refresh(inputs)
-
-
-class _ValidateHandler(adsk.core.ValidateInputsEventHandler):
-    def notify(self, args):
-        args.areInputsValid = _state['valid'] = _refresh(args.firingEvent.sender.commandInputs)
-
-
-class _Busy:
-    """Ventana de progreso mientras se genera. Un fallo de la ventana no puede estropear la generación: cualquier
-    propiedad suya puede lanzar RuntimeError ("failed to find product"). Sin botón de cancelar: una cancelación a
-    medias dejaría el modelo incompleto. Con delay = 1 s, Fusion la muestra antes si, por el valor de la barra, calcula
-    que lo que queda pasa de ese segundo (medido: sale a los 0,1 s con el primer aviso).
-    No usar adsk.doEvents() aquí: dentro de una vista previa de Voladizos FDM colgó y cerró Fusion."""
-
-    def __init__(self, title, message, delay=1):
-        self.dlg = None
-        self.drawn = False
-        try:
-            dlg = _ui.createProgressDialog()
-            dlg.isCancelButtonShown = False
-            dlg.show(title, message, 0, 1000, delay)
-            self.dlg = dlg
-        except Exception as e:
-            self._failed(e)
-
-    def _failed(self, error):
-        _state.setdefault('busy_errors', []).append(str(error))
-        self.dlg = None
-
-    def step(self, fraction, message=None):
-        if self.dlg:
-            try:
-                if message:
-                    self.dlg.message = message
-                # tope de 999: si la barra llega al máximo, la ventana se cierra sola aunque quede trabajo.
-                # Mínimo de 1: con el valor 0 la ventana no se muestra hasta el siguiente aviso, y el primero va
-                # justo antes de las hélices del sinfín, que bloquean Fusion muchos segundos
-                value = max(1, min(int(1000 * fraction), 999))
-                self.dlg.progressValue = value
-                if not self.drawn:
-                    # el primer valor la muestra, pero en blanco: se dibuja al recibir otro valor distinto
-                    self.drawn = True
-                    self.dlg.progressValue = min(value + 1, 999)
-            except Exception as e:
-                self._failed(e)
-
-    def close(self):
-        if self.dlg:
-            try:
-                self.dlg.hide()
-            except Exception as e:
-                self._failed(e)
-
-
-class _ExecuteHandler(adsk.core.CommandEventHandler):
-    def notify(self, args):
-        inputs = args.command.commandInputs
-        try:
-            design = adsk.fusion.Design.cast(_app.activeProduct)
-            if not design:
-                args.executeFailed = True
-                args.executeFailedMessage = tr('Abre un diseño (espacio de trabajo DISEÑO) antes de usar Sinfín y rueda.')
-                return
-            prm, _ = _read(inputs)
-            what = WHAT[inputs.itemById('what').selectedItem.index][0]
-            do_check = inputs.itemById('check').value
-            _save_settings(dict(prm, what=what, check=do_check))
-            # solo build y check dentro del try/finally: la ventana se cierra siempre, también con error, y antes
-            # de cualquier messageBox (los del except de abajo se ejecutan después del finally)
-            run_check = do_check and what == 'both'
-            build_end = 1.0 - CHECK_SHARE if run_check else 1.0
-            busy = _Busy(tr('Sinfín y rueda'), tr('Generando…'))
-            try:
-                q, worm, wheel, log = B.build(design, prm, what, B.span(busy.step, 0.0, build_end))
-                res = C.check(q, worm, wheel, on_step=B.span(busy.step, build_end, 1.0)) if run_check else None
-            finally:
-                busy.close()
-            msg = list(log)
-            if res is not None:
-                _, txt = C.report(res, q)
-                msg.append('')
-                msg.append(txt)
-            _, _, warns, summary = G.check_params(prm)
-            _ui.messageBox('\n'.join([summary, ''] + msg + ([''] + ['⚠ ' + w for w in warns] if warns else [])),
-                           tr('Sinfín y rueda'))
-        except ValueError as e:   # parámetros que no dan geometría: mensaje claro, sin traza
-            args.executeFailed = True
-            args.executeFailedMessage = tr('No se pudo generar: %s') % e
-            _ui.messageBox(tr('No se pudo generar: %s') % ('\n%s' % e), tr('Sinfín y rueda'))
-        except Exception as e:
-            args.executeFailed = True
-            args.executeFailedMessage = tr('No se pudo generar: %s') % e
-            _ui.messageBox(tr('Sinfín y rueda: error') + '\n' + traceback.format_exc())
+WORM = D.Spec(
+    cmd_id='cupulaWormGear',
+    name='Sinfín y rueda',
+    tooltip='Sinfín y su rueda dentada, paramétricos e imprimibles. La rueda se genera con perfiles '
+            'de envolvente calculados y una solevación (dientes lisos, sin interferencias).',
+    resources=os.path.join(HERE, 'resources'),
+    fields=FIELDS,
+    choices={'bore': G.BORE_SHAPES},
+    what=WHAT,
+    defaults=G.DEFAULTS,
+    settings=os.path.join(HERE, 'settings.json'),
+    check_params=G.check_params,
+    generate=_generate,
+    visibility=_visibility,
+)
 
 
 def _language():
@@ -322,35 +124,19 @@ def _language():
 def run(context):
     try:
         set_language(_language())
-        cmd_def = _ui.commandDefinitions.itemById(CMD_ID)
-        if cmd_def:
-            cmd_def.deleteMe()
-        cmd_def = _ui.commandDefinitions.addButtonDefinition(
-            CMD_ID, tr('Sinfín y rueda'),
-            tr('Sinfín y su rueda dentada, paramétricos e imprimibles. La rueda se genera con perfiles '
-               'de envolvente calculados y una solevación (dientes lisos, sin interferencias).'),
-            os.path.join(HERE, 'resources'))
-        h = _CreatedHandler()
-        cmd_def.commandCreated.add(h)
-        _handlers.append(h)
-        for pid in PANEL_IDS:
-            panel = _ui.allToolbarPanels.itemById(pid)
-            if panel and not panel.controls.itemById(CMD_ID):
-                panel.controls.addCommand(cmd_def)
+        _commands.clear()
+        for spec in (WORM, gears_ui.spec(HERE)):
+            cmd = D.Command(spec, _app, PANEL_IDS)
+            cmd.start()
+            _commands.append(cmd)
     except Exception:
         _ui.messageBox(tr('Sinfín y rueda: error al arrancar') + '\n' + traceback.format_exc())
 
 
 def stop(context):
     try:
-        for pid in PANEL_IDS:
-            panel = _ui.allToolbarPanels.itemById(pid)
-            ctrl = panel.controls.itemById(CMD_ID) if panel else None
-            if ctrl:
-                ctrl.deleteMe()
-        cmd_def = _ui.commandDefinitions.itemById(CMD_ID)
-        if cmd_def:
-            cmd_def.deleteMe()
-        _handlers.clear()
+        for cmd in _commands:
+            cmd.stop()
+        _commands.clear()
     except Exception:
         _ui.messageBox(tr('Sinfín y rueda: error al parar') + '\n' + traceback.format_exc())

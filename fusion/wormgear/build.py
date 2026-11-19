@@ -285,30 +285,34 @@ def build_wheel(comp, q, log, step=span(None, 0, 1)):
 
 # ---------------------------------------------------------------- juntas (ensamblaje e híbrido)
 
-def _axis_line(comp, which, q):
-    """Línea de boceto sobre el eje de la rueda ('wheel', +Z) o del sinfín ('worm', +X por y = A)."""
+def axis_line(comp, name, p0, p1):
+    """Línea de construcción de p0 a p1 (mm) en un boceto oculto del plano XY (puede salirse del plano)."""
     sk = comp.sketches.add(comp.xYConstructionPlane)
-    sk.name = tr('Eje rueda') if which == 'wheel' else tr('Eje sinfín')
-    if which == 'wheel':
-        h = q['wheel_width'] / 2
-        ln = sk.sketchCurves.sketchLines.addByTwoPoints(P(0, 0, -h), P(0, 0, h))
-    else:
-        h = q['worm_length'] / 2
-        ln = sk.sketchCurves.sketchLines.addByTwoPoints(P(-h, q['A'], 0), P(h, q['A'], 0))
+    sk.name = name
+    ln = sk.sketchCurves.sketchLines.addByTwoPoints(P(*p0), P(*p1))
     ln.isConstruction = True
     sk.isVisible = False
     return ln
 
 
-def _joints(root, q, tag, parts, log):
-    """Junta de giro de cada pieza respecto a un componente fijo "Ejes" (con las líneas de los dos ejes),
-    y enlace de movimiento con la relación si están las dos. parts = {'worm': (occ, comp), 'wheel': (...)}."""
+def _axis_line(comp, which, q):
+    """Línea de boceto sobre el eje de la rueda ('wheel', +Z) o del sinfín ('worm', +X por y = A)."""
+    if which == 'wheel':
+        h = q['wheel_width'] / 2
+        return axis_line(comp, tr('Eje rueda'), (0, 0, -h), (0, 0, h))
+    h = q['worm_length'] / 2
+    return axis_line(comp, tr('Eje sinfín'), (-h, q['A'], 0), (h, q['A'], 0))
+
+
+def revolute_joints(root, axes_name, parts, log):
+    """Junta de giro de cada pieza respecto a un componente fijo (axes_name) con las líneas de los ejes.
+    parts = {clave: (occ, comp, nombre de la pieza, nombre de la junta, línea(comp))}, donde línea(comp) dibuja
+    el eje en ese componente. Devuelve {clave: junta}."""
     occ_axes = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
-    occ_axes.component.name = tr('Ejes %s') % tag
+    occ_axes.component.name = axes_name
     occ_axes.isGrounded = True
     joints = {}
-    for which, (occ, comp) in parts.items():
-        name = tr('rueda') if which == 'wheel' else tr('sinfín')
+    for key, (occ, comp, name, joint_name, line) in parts.items():
         # en los diseños híbridos/de ensamblaje un componente nuevo puede quedar "fijado al principal":
         # entonces la junta no lo mueve
         for attr, value in (('isGroundToParent', False), ('isGrounded', False)):
@@ -317,18 +321,30 @@ def _joints(root, q, tag, parts, log):
             except Exception:
                 pass
         try:
-            fixed = _axis_line(occ_axes.component, which, q).createForAssemblyContext(occ_axes)
-            moving = _axis_line(comp, which, q).createForAssemblyContext(occ)
+            fixed = line(occ_axes.component).createForAssemblyContext(occ_axes)
+            moving = line(comp).createForAssemblyContext(occ)
             ji = root.joints.createInput(
                 adsk.fusion.JointGeometry.createByCurve(moving, adsk.fusion.JointKeyPointTypes.MiddleKeyPoint),
                 adsk.fusion.JointGeometry.createByCurve(fixed, adsk.fusion.JointKeyPointTypes.MiddleKeyPoint))
             # eje de giro explícito = la línea del eje (con X/Y/Z de la junta Fusion gira alrededor de otro eje)
             ji.setAsRevoluteJointMotion(adsk.fusion.JointDirections.CustomJointDirection, fixed)
             j = root.joints.add(ji)
-            j.name = tr('Giro rueda') if which == 'wheel' else tr('Giro sinfín')
-            joints[which] = j
+            j.name = joint_name
+            joints[key] = j
         except Exception as e:
             log.append(tr('%s: no se pudo crear la junta de giro (%s).') % (name, str(e).splitlines()[0]))
+    return joints
+
+
+def _joints(root, q, tag, parts, log):
+    """Junta de giro de cada pieza respecto a un componente fijo "Ejes" (con las líneas de los dos ejes),
+    y enlace de movimiento con la relación si están las dos. parts = {'worm': (occ, comp), 'wheel': (...)}."""
+    items = {}
+    for which, (occ, comp) in parts.items():
+        items[which] = (occ, comp, tr('rueda') if which == 'wheel' else tr('sinfín'),
+                        tr('Giro rueda') if which == 'wheel' else tr('Giro sinfín'),
+                        lambda c, which=which: _axis_line(c, which, q))
+    joints = revolute_joints(root, tr('Ejes %s') % tag, items, log)
     if len(joints) == 2:
         try:
             # una vuelta del sinfín (giro + alrededor de +X) = entradas/dientes de vuelta de la rueda (+ alrededor de +Z)

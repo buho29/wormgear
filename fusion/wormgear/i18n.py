@@ -70,13 +70,13 @@ EN = {
         '<b><font color="#d33">✖ These values give no geometry: %s</font></b>',
     '<b><font color="#d33">✖ Error interno del complemento:</font></b><br>%s':
         '<b><font color="#d33">✖ Internal add-in error:</font></b><br>%s',
-    'Abre un diseño (espacio de trabajo DISEÑO) antes de usar Sinfín y rueda.':
-        'Open a design (DESIGN workspace) before using Worm and wheel.',
+    'Abre un diseño (espacio de trabajo DISEÑO) antes de usar %s.':
+        'Open a design (DESIGN workspace) before using %s.',
     'No se pudo generar: %s': 'Could not generate: %s',
-    'Sinfín y rueda: error': 'Worm and wheel: error',
+    '%s: error': '%s: error',
     'Sinfín y rueda: error al arrancar': 'Worm and wheel: error on start',
     'Sinfín y rueda: error al parar': 'Worm and wheel: error on stop',
-    'Sinfín y rueda: error al abrir el diálogo': 'Worm and wheel: error opening the dialog',
+    '%s: error al abrir el diálogo': '%s: error opening the dialog',
 
     # ------------------------------------------------ línea de tiempo de Fusion
     'Rueda en bruto': 'Wheel blank',
@@ -110,6 +110,121 @@ EN = {
     'No se pudo crear el enlace de movimiento (%s): créalo a mano, 360° del sinfín = %.4f° de la rueda.':
         'Could not create the motion link (%s): create it by hand, 360° of the worm = %.4f° of the wheel.',
     'No se pudo agrupar la línea de tiempo (%s).': 'Could not group the timeline (%s).',
+
+    # ------------------------------------------------ engranajes: diálogo
+    'Engranajes': 'Gears',
+    'Pareja de engranajes rectos, helicoidales, doble helicoidales o cónicos (rectos o espirales), paramétricos e '
+    'imprimibles: perfil de evolvente exacto, desplazamiento de perfil, juego, taladros, juntas y comprobación del '
+    'engrane.':
+        'Parametric, printable pair of spur, helical, herringbone or bevel (straight or spiral) gears: exact involute '
+        'profile, profile shift, backlash, bores, joints and mesh check.',
+    'Tipo': 'Type',
+    'Recto': 'Spur',
+    'Helicoidal': 'Helical',
+    'Doble helicoidal': 'Herringbone',
+    'Cónico recto': 'Straight bevel',
+    'Cónico espiral': 'Spiral bevel',
+    'Dientes de la rueda 1': 'Gear 1 teeth',
+    'Dientes de la rueda 2': 'Gear 2 teeth',
+    'Ángulo de presión': 'Pressure angle',
+    'Ángulo de hélice o espiral': 'Helix or spiral angle',
+    'Rueda 1 a izquierdas': 'Gear 1 left-handed',
+    'Desplazamiento de perfil automático': 'Automatic profile shift',
+    'Desplazamiento rueda 1 (× módulo)': 'Gear 1 profile shift (× module)',
+    'Desplazamiento rueda 2 (× módulo)': 'Gear 2 profile shift (× module)',
+    'Ancho del dentado': 'Face width',
+    'Chaflán en las cabezas (0 = sin)': 'Tip chamfer (0 = none)',
+    'Espesor detrás de los dientes': 'Backing behind the teeth',
+    'Rueda 1': 'Gear 1',
+    'Rueda 2': 'Gear 2',
+    'Las dos ruedas': 'Both gears',
+    'Solo la rueda 1': 'Gear 1 only',
+    'Solo la rueda 2': 'Gear 2 only',
+
+    # ------------------------------------------------ engranajes: resumen, errores y avisos
+    'recto': 'spur',
+    'helicoidal': 'helical',
+    'doble helicoidal': 'herringbone',
+    'cónico': 'bevel',
+    'cónico espiral': 'spiral bevel',
+    'El ángulo de espiral tiene que estar entre 0° y 45°.': 'The spiral angle must be between 0° and 45°.',
+    'Girando en el otro sentido, el empuje mete la rueda 1 en el engrane (%.0f %% de la fuerza tangencial): sujeta '
+    'su eje para que no avance.':
+        'Turning the other way, the thrust pushes gear 1 into the mesh (%.0f %% of the tangential force): hold its '
+        'shaft so it cannot move.',
+    'Espiral: %.1f°, rueda 1 a %s': 'Spiral: %.1f°, gear 1 %s',
+    'Recubrimiento: %.2f (%.2f de perfil + %.2f de espiral)': 'Contact ratio: %.2f (%.2f transverse + %.2f face)',
+    'Empuje en la rueda 1 motora: hacia fuera del engrane (%.0f %%) girando en sentido %s visto desde el vértice':
+        'Thrust on gear 1 driving: out of mesh (%.0f %%) turning %s seen from the apex',
+    'horario': 'clockwise',
+    'antihorario': 'counterclockwise',
+    'Hacen falta al menos 5 dientes en cada rueda.': 'Each gear needs at least 5 teeth.',
+    'El ángulo de presión tiene que estar entre 10° y 35°.': 'The pressure angle must be between 10° and 35°.',
+    'El ángulo de hélice tiene que estar entre 0° y 60°.': 'The helix angle must be between 0° and 60°.',
+    'Módulo y cabeza > 0; holgura y juego ≥ 0.': 'Module and addendum > 0; clearance and backlash ≥ 0.',
+    'no se pudo calcular el flanco de la rueda de %d dientes': 'could not compute the flank of the %d-tooth gear',
+    'Taladro de la rueda %d': 'Gear %d bore',
+    'El hueco de la rueda %d se cierra en el fondo: baja la cabeza o la holgura.':
+        'The tooth space of gear %d closes at the root: lower the addendum or the clearance.',
+    'El dentado es demasiado ancho para estos conos (máx. %.1f mm).': 'The face is too wide for these cones (max. %.1f mm).',
+    'Ancho del dentado mayor que un tercio de la generatriz (%.1f mm): los dientes quedan muy finos en la punta.':
+        'Face width over a third of the cone distance (%.1f mm): the teeth get very thin at the toe.',
+    'El chaflán no cabe en el ancho de la rueda %d.': 'The chamfer does not fit in the width of gear %d.',
+    'Los dientes de la rueda %d acaban en punta: baja el desplazamiento o la cabeza.':
+        'The teeth of gear %d are pointed: lower the profile shift or the addendum.',
+    'Cabeza del diente de la rueda %d de %.2f mm (< %.1f).': 'Gear %d tooth tip of %.2f mm (< %.1f).',
+    'Socavado en el pie de la rueda %d: hace falta un desplazamiento de al menos %+.2f.':
+        'Undercut at the root of gear %d: it needs a profile shift of at least %+.2f.',
+    'El taladro de la rueda %d no cabe: quedan %.2f mm hasta el fondo de los dientes.':
+        'The gear %d bore does not fit: %.2f mm left to the tooth root.',
+    'Queda poco cubo en la rueda %d entre el taladro y el fondo de los dientes (%.1f mm).':
+        'Thin hub on gear %d between the bore and the tooth root (%.1f mm).',
+    'Recubrimiento de %.2f: con menos de 1 el engrane no es continuo.':
+        'Contact ratio of %.2f: below 1 the mesh is not continuous.',
+    'Recubrimiento bajo (%.2f < 1.2).': 'Low contact ratio (%.2f < 1.2).',
+    'Con la rueda tumbada, los flancos quedan a %.0f° de la vertical (más de 45°: voladizo).':
+        'With the gear lying flat, the flanks are %.0f° from vertical (over 45°: overhang).',
+    'Ángulos primitivos: %.2f° / %.2f°': 'Pitch angles: %.2f° / %.2f°',
+    'Generatriz: %.2f mm': 'Cone distance: %.2f mm',
+    'Rueda %d en el talón: Ø%.2f primitivo, Ø%.2f exterior': 'Gear %d at the heel: pitch Ø%.2f, outside Ø%.2f',
+    'Rueda %d: Ø%.2f primitivo, Ø%.2f exterior, Ø%.2f fondo': 'Gear %d: pitch Ø%.2f, outside Ø%.2f, root Ø%.2f',
+    'Desplazamiento de perfil: %+.3f / %+.3f': 'Profile shift: %+.3f / %+.3f',
+    'Hélice: %.1f°, rueda 1 a %s': 'Helix: %.1f°, gear 1 %s',
+    'Recubrimiento: %.2f (%.2f de perfil + %.2f de hélice)': 'Contact ratio: %.2f (%.2f transverse + %.2f overlap)',
+    'Recubrimiento: %.2f': 'Contact ratio: %.2f',
+    'Empuje axial: compensado (doble hélice)': 'Axial thrust: balanced (herringbone)',
+    'Empuje axial: %.0f %% de la fuerza tangencial': 'Axial thrust: %.0f %% of the tangential force',
+    'Cabeza del diente: %.2f / %.2f mm': 'Tooth tip: %.2f / %.2f mm',
+    'Cabeza recortada (rueda %s): para dejar %.1f mm de cabeza': 'Tip shortened (gear %s): to keep a %.1f mm tip',
+
+    # ------------------------------------------------ engranajes: línea de tiempo y progreso de Fusion
+    'Rueda %d': 'Gear %d',
+    'Rueda %d %s': 'Gear %d %s',
+    'Rueda %d en bruto': 'Gear %d blank',
+    'Eje rueda %d': 'Gear %d axis',
+    'Giro rueda %d': 'Gear %d rotation',
+    'rueda %d': 'gear %d',
+    'Engranajes %s': 'Gears %s',
+    'Hueco': 'Gap',
+    'Hueco k=%.3f': 'Gap k=%.3f',
+    'Puntos de las secciones': 'Section points',
+    'Medio paso': 'Half pitch',
+    'Rueda %d: %d caras (%.1f por diente), %.0f mm³': 'Gear %d: %d faces (%.1f per tooth), %.0f mm³',
+    'Diseño de pieza: las ruedas van como cuerpos (sin componentes ni juntas).':
+        'Part design: the gears are bodies (no components or joints).',
+    'Juntas de giro y enlace de movimiento creados: arrastra una rueda y gira la otra.':
+        'Revolute joints and motion link created: drag one gear and the other turns.',
+    'No se pudo crear el enlace de movimiento (%s): créalo a mano, 360° de la rueda 1 = %.4f° de la rueda 2.':
+        'Could not create the motion link (%s): create it by hand, 360° of gear 1 = %.4f° of gear 2.',
+    'Rueda %d: preparando el disco…': 'Gear %d: preparing the blank…',
+    'Rueda %d: perfil del hueco…': 'Gear %d: tooth space profile…',
+    'Rueda %d: perfil %d de %d…': 'Gear %d: profile %d of %d…',
+    'Rueda %d: solevando el hueco…': 'Gear %d: lofting the tooth space…',
+    'Rueda %d: haciendo el taladro…': 'Gear %d: making the bore…',
+    'Juego: no he encontrado contacto girando la rueda 1 (¿demasiada holgura?).':
+        'Backlash: no contact found turning gear 1 (too much clearance?).',
+    'Juego: la rueda 1 gira +%.2f° / -%.2f° hasta tocar = %.3f mm en el primitivo (pedido %.3f mm)':
+        'Backlash: gear 1 turns +%.2f° / -%.2f° until contact = %.3f mm at the pitch circle (requested %.3f mm)',
 
     # ------------------------------------------------ ventana de progreso de Fusion
     'Generando…': 'Generating…',
@@ -290,15 +405,15 @@ def problems():
                 elif spec.findall(text) != spec.findall(EN[text]):
                     missing.append('%s: los %% no coinciden: %r' % (os.path.basename(path), text))
     # textos que pasan por tr() desde tablas: (nombre de la tabla, posiciones de los textos)
-    tables = {'FIELDS': None, 'WHAT': (1,), 'BORE_SHAPES': (1,), 'PROPS': (3, 4), 'RESULT_PROPS': (1, 2),
-              'PART_PROPS': (1, 2)}
+    tables = {'FIELDS': None, 'GEAR_FIELDS': None, 'WHAT': (1,), 'GEAR_WHAT': (1,), 'BORE_SHAPES': (1,),
+              'GEAR_TYPES': (1,), 'PROPS': (3, 4), 'RESULT_PROPS': (1, 2), 'PART_PROPS': (1, 2)}
     for path in files:
         for node in ast.parse(open(path, encoding='utf-8').read()).body:
             name = node.targets[0].id if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) else ''
             if name not in tables:
                 continue
             rows = ast.literal_eval(node.value)
-            if name == 'FIELDS':
+            if tables[name] is None:   # tablas de campos: (grupo, título, [(clave, etiqueta, …)])
                 texts = [t for _, title, fields in rows for t in [title] + [f[1] for f in fields]]
             else:
                 texts = [row[i] for row in rows for i in tables[name]]

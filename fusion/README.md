@@ -5,6 +5,7 @@
 Genera un tornillo sin fin y su rueda dentada, paramétricos y pensados para imprimir sin soportes.
 
 Está en **SÓLIDO > CREAR > Sinfín y rueda** (diseños de pieza e híbridos) y en **ENSAMBLAJE > CREAR** (diseños de ensamblaje).
+Al lado está **Engranajes**, para parejas de engranajes rectos, helicoidales y cónicos: ver [Engranajes](#engranajes-rectos-helicoidales-y-cónicos).
 
 Es parte de [WormGear](../README.md), que también tiene una [versión para FreeCAD](../freecad/README.md) con la misma matemática. En la portada están lo común a las dos: los [parámetros](../README.md#-parámetros), la [comprobación](../README.md#-comprobación-del-engrane) y [cómo se calcula la rueda](../README.md#-cómo-se-calcula-la-rueda), con diagramas.
 
@@ -103,9 +104,36 @@ Al terminar, el resultado sale en un mensaje. Este es el del juego de las imáge
 
 ![Resultado de la comprobación](img/resultado.png)
 
+## Engranajes (rectos, helicoidales y cónicos)
+
+Un segundo botón, **SÓLIDO > CREAR > Engranajes** (también en **ENSAMBLAJE > CREAR**), genera una pareja de engranajes con el mismo diálogo y la misma forma de trabajar:
+
+- **Tipos:** recto, helicoidal, doble helicoidal (sin empuje axial), cónico recto y cónico espiral (espiral logarítmica de ángulo constante; ejes a 90°). En el espiral, el resumen dice en qué sentido de giro el empuje saca el piñón del engrane y avisa del sentido en que lo mete.
+- **Perfil exacto:** el hueco de cada diente es lo que barre la cremallera de referencia al rodar sobre el primitivo, calculado en `wormgear/gears.py`: evolvente, trocoide del pie con el redondeo de la norma (0,38·m) y socavado si lo hay. Salen unas 6 caras por diente (9 en el doble helicoidal).
+- **Desplazamiento de perfil:** automático (lo justo para que el piñón no se socave, con la otra rueda al revés para no mover los ejes) o a mano para cada rueda. Si la suma no es 0, la distancia entre ejes se recalcula.
+- **Pensado para imprimir:**
+  - juego entre flancos (0,1 mm por defecto, repartido entre las dos ruedas);
+  - holgura radial en mm;
+  - cabeza recortada sola si quedaría de menos de 0,4 mm;
+  - chaflán de 45° en las cabezas de las caras;
+  - aviso si la hélice pasa de 45° (voladizo con la rueda tumbada);
+  - en los cónicos, espalda plana y cara del talón a 45° como mínimo, para imprimirlos sobre la espalda sin soportes.
+- **La pareja colocada:** la rueda 2 a su distancia entre ejes (o a 90° en los cónicos), con un diente en el hueco de la otra. En ensamblajes, juntas de giro y enlace de movimiento con la relación.
+- **Comprobación del engrane:** interferencia en 8 fases de un diente y juego medido girando la rueda 1. Con los valores por defecto, 0 mm³ en todos los tipos y entre 0,099 y 0,102 mm de juego.
+- **Taladros:** los mismos que en el sinfín (redondo, plano en D, hexagonal, cuadrado, chavetero).
+
+| Recto 12:24 | Doble helicoidal 14:28 | Cónico 12:24 |
+|---|---|---|
+| ![Recto](img/engranajes_recto.png) | ![Doble helicoidal](img/engranajes_doble.png) | ![Cónico](img/engranajes_conico.png) |
+
+Los helicoidales se hacen con un perfil por plano, girado lo que manda la hélice, y una solevación, como la rueda del sinfín. En los cónicos, el perfil del talón se talla con el movimiento real: la rueda plana de referencia (la cremallera de los cónicos, con el diente recto o en espiral) gira sobre su eje y la rueda sobre el suyo, y el hueco es lo que barre en el plano del talón. Las dos ruedas, talladas por la misma rueda plana, engranan sin el error de la aproximación de Tredgold, que en el espiral se comía casi todo el juego. La punta es el mismo perfil a escala hacia el vértice, girado lo que manda la espiral (13 secciones como mínimo, y más cuanto más avanza la espiral, hasta 41).
+
 ## Archivos
 
-- `WormGear.py`: el add-in (botón, diálogo y eventos).
+- `WormGear.py`: el add-in: registra los dos botones (Sinfín y rueda, Engranajes).
+- `wormgear/dialog.py`: el diálogo común: campos, resumen en vivo, ventana de progreso.
+- `wormgear/gears.py`: la matemática de los engranajes. Tampoco depende de Fusion: `python -X utf8 wormgear/gears.py` pasa sus autopruebas (grosor del diente, evolvente, distancia entre ejes con desplazamiento).
+- `wormgear/gears_ui.py`, `gears_build.py` y `gears_check.py`: el diálogo, la construcción y la comprobación de los engranajes.
 - `wormgear/geometry.py`: la matemática. No depende de Fusion: `python -X utf8 wormgear/geometry.py` imprime un resumen de prueba.
 - `wormgear/i18n.py`: los textos en inglés. `python -X utf8 wormgear/i18n.py` comprueba que no falta ninguno.
 - `wormgear/build.py`: crea la geometría en el diseño activo.

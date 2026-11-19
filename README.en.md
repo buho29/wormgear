@@ -39,6 +39,7 @@ The math lives in `wormgear/geometry.py`, which does not depend on any CAD and i
 - 🛞 **Plain ends on the worm:** the thread can be shorter than the worm, so the ends can sit in bearings.
 - 🌐 **Spanish or English:** the dialog, properties, warnings and part names are in Spanish if Fusion or FreeCAD is in Spanish, and in English for any other language.
 - 🖨️ **Made for printing:** with the defaults (45° flank and stub tooth), the worm prints standing and the wheel lying flat, both without supports.
+- ⚙️ **And gears (Fusion only):** a second button makes pairs of spur, helical, herringbone and bevel (straight and spiral) gears, with an exact involute profile, profile shift, backlash, joints and the same check. → [more](fusion/README.en.md#gears-spur-helical-and-bevel)
 
 ## 🎡 Printable demo
 

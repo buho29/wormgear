@@ -1,4 +1,5 @@
 # últimos valores del diálogo (locales de cada máquina)
 settings.json
+settings_gears.json
 __pycache__/
 dist/

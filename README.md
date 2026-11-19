@@ -39,6 +39,7 @@ La matemática está en `wormgear/geometry.py`, que no depende de ningún CAD y 
 - 🛞 **Tramos lisos en el sinfín:** el filete puede ser más corto que el sinfín, para apoyar los extremos en rodamientos.
 - 🌐 **En castellano o en inglés:** el diálogo, las propiedades, los avisos y los nombres de las piezas salen en castellano si Fusion o FreeCAD lo están, y en inglés con cualquier otro idioma.
 - 🖨️ **Pensado para imprimir:** con los valores por defecto (flanco de 45° y diente bajo), el sinfín se imprime de pie y la rueda tumbada, los dos sin soportes.
+- ⚙️ **Y engranajes (solo en Fusion):** un segundo botón genera parejas de engranajes rectos, helicoidales, doble helicoidales y cónicos (rectos y espirales), con perfil de evolvente exacto, desplazamiento de perfil, juego, juntas y la misma comprobación. → [más](fusion/README.md#engranajes-rectos-helicoidales-y-cónicos)
 
 ## 🎡 Demo para imprimir
 
